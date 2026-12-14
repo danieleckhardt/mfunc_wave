@@ -48,6 +48,7 @@ class Chebyshev{
         std::complex<double> scalar_run( std::complex<double> x );
         void matrix_run( BMatrixVariant Matrix_mult, std::function<std::complex<double>(std::complex<double>)> func, FullMatrix<std::complex<double>> & blockvector, const std::optional<std::complex<double>> &ref_point_opt, double tol = 1., int k_phi = 1 );
         void get_count_mv(int& mv_count_out) const { mv_count_out = mv_count; }
+        double get_residual() const { return eps; }
     private:
         double scalar_product(const Vector<std::complex<double>>& a,
                                         const Vector<std::complex<double>>& b,
@@ -87,6 +88,7 @@ class Chebyshev{
         double cached_center  = std::numeric_limits<double>::quiet_NaN();
         int    cached_degree  = -1;
         int mv_count = 0;
+        double eps = 0.; // last residual
         double& time_step_size;
         double tol;
         std::vector<double> coefficients;

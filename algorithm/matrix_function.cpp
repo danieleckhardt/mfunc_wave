@@ -669,6 +669,7 @@ namespace MavesS{
         computation_time_mf_vec.clear();
         mv_count_total_vec.clear();
         degree_used_vec.clear();
+        residual_vec.clear();
         
         for(auto& tol : tol_vec ){
             double tol_mult = 1e-2*tol;   
@@ -703,10 +704,10 @@ namespace MavesS{
                 }
                 break;
                 case poly_krylov: 
-                expoint.matrix_func_poly_krylov(bmatrix_vmult,func_lambda,clc_vec1,clc_vec2,tol);
+                expoint.matrix_func_poly_krylov(bmatrix_vmult,func_lambda,clc_vec1,clc_vec2,tol,phi_k);
                 break;
                 case rat_krylov: 
-                expoint.matrix_func_rat_krylov(bmatrix_vmult,bmatrix_vmult_inv,func_lambda,clc_vec1,clc_vec2,tol,rat_shift);
+                expoint.matrix_func_rat_krylov(bmatrix_vmult,bmatrix_vmult_inv,func_lambda,clc_vec1,clc_vec2,tol,rat_shift,phi_k);
                 break;
                 default:
                 std::cout << "choose poly_krylov, rat_krylov, cheb, leja" << std::endl;
@@ -740,6 +741,8 @@ namespace MavesS{
             err_vec.push_back(err);
             mv_count_total_vec.push_back(mv_count_total);
             degree_used_vec.push_back(degree_used);
+            expoint.get_residual_cheb(residual);
+            residual_vec.push_back(residual);
             clc_vec1 = b_vec1;
             clc_vec2 = b_vec2;
         }
@@ -757,6 +760,9 @@ namespace MavesS{
             // poly_krylov / rat_krylov keep their previous three columns.
             if (method == cheb || method == leja)
                 table_total.add_value("Polynomial degree",degree_used_vec[i]);
+            // 5th column only for cheb: estimated error (residual)
+            if (method == cheb)
+                table_total.add_value("Residual",residual_vec[i]);
         }
         table_total.set_precision("error", 6);
         std::string example_id = global::config.get<std::string>("Calculation_Mode.example");
@@ -791,6 +797,10 @@ namespace MavesS{
         table_total.set_scientific("error", true);
         table_total.set_scientific("Matrix-vector multiplications", true);
         table_total.set_scientific("Time in s", true);
+        if (method == cheb){
+            table_total.set_precision("Residual", 6);
+            table_total.set_scientific("Residual", true);
+        }
         std::ofstream out_file(filename);
         table_total.write_text(out_file);
         std::cout << "Path to file: " << filename << std::endl;

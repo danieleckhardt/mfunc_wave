@@ -69,8 +69,8 @@ namespace TimeIntegration
             void setup_system_macro_time( double new_timestep) override;
             void matrix_func_cheb(BMatrixVariant Matrix_mult, std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, double tol, int k_phi = 1); 
             void matrix_func_leja(BMatrixVariant Matrix_mult, std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, double tol, int k_phi = 1); 
-            bool matrix_func_poly_krylov(BMatrixVariant  Matrix_mult,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol); // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
-            bool matrix_func_rat_krylov(BMatrixVariant Matrix_mult,BMatrixVariant Matrix_mult_inv,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol, const double shift_parameter = 1.0);
+            bool matrix_func_poly_krylov(BMatrixVariant  Matrix_mult,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol, int k_phi = 1); // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
+            bool matrix_func_rat_krylov(BMatrixVariant Matrix_mult,BMatrixVariant Matrix_mult_inv,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol, const double shift_parameter = 1.0, int k_phi = 1);
             std::vector<int> find_opt_ellipse_prototype(const FullMatrix<double>& A =  FullMatrix<double>(0, 0)) override;
             std::vector<std::complex<double>> find_opt_ellipse(double tol, Types::BlockMatrix<dim>* block_matrix_ptr = nullptr) override;
             std::vector<int> find_opt_ellipse_enclosure(double safety = 4.0,
@@ -88,6 +88,7 @@ namespace TimeIntegration
             void get_mv_count_per_time_step(int& mv_count_){mv_count_ = mv_count_per_step;};
             void get_degree_cheb(int& degree_){ cheb_approx.get_degree(degree_); };
             void get_degree_leja(int& degree_){ leja_approx.get_degree(degree_); };
+            void get_residual_cheb(double& residual_){ residual_ = cheb_approx.get_residual(); };
 
             void prepare_cheb(std::function<std::complex<double>(std::complex<double>)> func)
                 { cheb_approx.set_degree(degree+1); cheb_approx.prepare_coefficients(func); }

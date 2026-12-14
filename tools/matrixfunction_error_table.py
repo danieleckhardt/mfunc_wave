@@ -3,8 +3,9 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import numpy as np
+import matplotlib
 import matplotlib.pyplot as plt
-from matplot2tikz import save as tikz_save
+# from matplot2tikz import save as tikz_save
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -12,18 +13,16 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # USER SETTINGS
 # =============================================================================
 
-example = 301         # 201, 202, 301
+example = 202        # 201, 202, 301
 methods = ["cheb", "leja", "poly_krylov"]
 # ["cheb", "leja", "poly_krylov"]
-# For example 202: the ellipse computations to compare.
+ellipse_methods = ["ritz", "enclosure"]
 # For 201/301 leave as ["ritz"] -- those files carry no ellipse suffix,
-# so the entry is ignored there anyway.
-ellipse_methods = ["ritz"]
-# ["ritz", "enclosure"]
-betas = [1, 0.1, 0.01]   # Betalist, see the corresponding ini file
+# For 202: ["ritz", "enclosure"] -- the ellipse computations to compare.
+betas = [0.01, 0.001]   # Betalist, see the corresponding ini file
 # 201: [0.01, 0.1, 0.001]
 # 202: [0.01, 0.001]   (same problem, new ellipse computation)
-# 301: [1, 0.1, 0.01]
+# 301: [1, 0.1, 0.01]z
 
 # X-range of the "error vs. polynomial degree" plot.
 #   None            -> automatic, i.e. all points determine the range
@@ -136,6 +135,14 @@ def read_degree(file_path: Path) -> np.ndarray:
     if data.shape[1] < 4:
         return np.array([])
     return data[:, 3]
+
+
+def read_residual(file_path: Path) -> np.ndarray:
+    """Estimated error, i.e. residual (5th column, cheb only)."""
+    data = np.loadtxt(file_path, skiprows=1, ndmin=2)
+    if data.shape[1] < 5:
+        return np.array([])
+    return data[:, 4]
 
 
 # ============================================================
@@ -325,6 +332,44 @@ def export_latex_table(
 
 
 # ============================================================
+# Error vs. residual estimator (Chebyshev, Ritz ellipse)
+# ============================================================
+
+def plot_residual(cfg: configparser.ConfigParser, betas: List[float],
+                  base_folder: Path, output_dir: Path) -> None:
+    """One plot for all betas: color = beta, solid = error, dashed = residual."""
+    fig, ax = plt.subplots()
+    setup_axis(ax, "polynomial degree")
+    ax.set_xscale('linear')
+
+    for beta in betas:
+        file_path = base_folder / build_error_filename(cfg, "cheb", beta, "ritz")
+        try:
+            err, _, _ = read_xy(file_path)
+        except FileNotFoundError as exc:
+            print(f"  [skip] {exc}")
+            continue
+        deg = read_degree(file_path)
+        res = read_residual(file_path)
+        if not res.size:
+            print(f"  [skip] no residual column: {file_path}")
+            continue
+
+        beta_str = format_float(beta)
+        line, = ax.plot(deg, err, marker='s', linestyle="-", linewidth=1.2,
+                        markersize=4.0, label=rf"error, $\delta={beta_str}$")
+        ax.plot(deg, res, marker='o', linestyle="--", linewidth=1.2,
+                markersize=4.0, color=line.get_color(),
+                label=rf"residual, $\delta={beta_str}$")
+
+    if ax.get_lines():
+        ax.legend(loc='best', fontsize='small')
+        save_plot_data(output_dir / "residual_error.txt", fig)
+        fig.savefig(output_dir / "residual_error.png", dpi=300)
+    plt.close(fig)
+
+
+# ============================================================
 # Main Routine
 # ============================================================
 
@@ -334,6 +379,43 @@ def create_legend_label(method: str, ellipse_method: str) -> str:
     if e:
         return f"{m} ({e})"
     return m
+
+
+TIKZ_COLOR_NAMES = {
+    (31, 119, 180): "steelblue", (255, 127, 14): "darkorange", (44, 160, 44): "forestgreen",
+    (214, 39, 40): "crimson", (148, 103, 189): "mediumpurple", (140, 86, 75): "sienna",
+    (227, 119, 194): "orchid", (127, 127, 127): "gray", (188, 189, 34): "goldenrod",
+    (23, 190, 207): "darkturquoise",
+}
+TIKZ_MARKERS = {
+    's': "square*", '^': "triangle*", 'o': "*", 'D': "diamond*",
+    'v': "triangle*, mark options={solid, rotate=180}", '*': "star", 'x': "x", '+': "+",
+}
+
+
+def save_plot_data(path: Path, fig) -> None:
+    lines = fig.axes[0].get_lines()
+    with open(path, "w") as f:
+        for line in lines:
+            rgb = tuple(int(round(c * 255)) for c in matplotlib.colors.to_rgb(line.get_color()))
+            name = TIKZ_COLOR_NAMES.get(rgb, "color") + "".join(str(c) for c in rgb)
+            f.write(f"\\definecolor{{{name}}}{{RGB}}{{{rgb[0]},{rgb[1]},{rgb[2]}}}\n")
+        f.write("\n")
+        for line in lines:
+            rgb = tuple(int(round(c * 255)) for c in matplotlib.colors.to_rgb(line.get_color()))
+            name = TIKZ_COLOR_NAMES.get(rgb, "color") + "".join(str(c) for c in rgb)
+            mark = TIKZ_MARKERS.get(line.get_marker(), "*")
+            if "mark options" not in mark:
+                mark += ", mark options={solid}"
+            dashed = "dashed, " if line.get_linestyle() == "--" else ""
+            f.write(f"\\addplot [line width={0.4 * line.get_linewidth():.2f}pt, {name}, {dashed}"
+                    f"mark={mark.split(',')[0]}, mark size={line.get_markersize() / 2:g},"
+                    f"{mark.split(',', 1)[1]}]\n")
+            f.write("table {%\n")
+            for x, y in zip(line.get_xdata(), line.get_ydata()):
+                f.write(f"{x:.7g} {y:.7g}\n")
+            f.write("};\n")
+            f.write(f"\\addlegendentry{{{line.get_label()}}}\n")
 
 
 def main():
@@ -409,8 +491,10 @@ def main():
 
         beta_str = format_float(beta)
 
-        tikz_save(output_dir / f"time_error{beta_str}.tikz", figure=fig_time)
-        tikz_save(output_dir / f"mv_error{beta_str}.tikz", figure=fig_mv)
+        # tikz_save(output_dir / f"time_error{beta_str}.tikz", figure=fig_time)
+        # tikz_save(output_dir / f"mv_error{beta_str}.tikz", figure=fig_mv)
+        save_plot_data(output_dir / f"time_error{beta_str}.txt", fig_time)
+        save_plot_data(output_dir / f"mv_error{beta_str}.txt", fig_mv)
 
         fig_time.savefig(output_dir / f"time_error{beta_str}.png", dpi=300)
         fig_mv.savefig(output_dir / f"mv_error{beta_str}.png", dpi=300)
@@ -420,12 +504,15 @@ def main():
                 ax_deg.set_xlim(*degree_xlim)
                 # mark_out_of_range(ax_deg, degree_series, degree_xlim)
             ax_deg.legend(loc='lower left', fontsize='small')
-            tikz_save(output_dir / f"degree_error{beta_str}.tikz", figure=fig_deg)
+            # tikz_save(output_dir / f"degree_error{beta_str}.tikz", figure=fig_deg)
+            save_plot_data(output_dir / f"degree_error{beta_str}.txt", fig_deg)
             fig_deg.savefig(output_dir / f"degree_error{beta_str}.png", dpi=300)
 
         plt.close(fig_time)
         plt.close(fig_mv)
         plt.close(fig_deg)
+
+    plot_residual(cfg, betas, base_folder, output_dir)
 
     # Comparison table: for example 202, one block per ellipse_method
     for ell_m in ell_loop:

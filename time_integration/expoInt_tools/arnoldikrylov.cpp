@@ -237,14 +237,16 @@ void ArnoldiKrylov<dim,Number>::arnoldi_step(BMatrixVariant MatrixMult, int iter
 }
 
 template<int dim, typename Number>
-double ArnoldiKrylov<dim,Number>::calculate_residual(int iteration)
+double ArnoldiKrylov<dim,Number>::calculate_residual(int iteration, int k_phi)
 {
-    return   std::fabs(Hm(iteration, iteration - 1)) * std::fabs(eigenvectors(iteration - 1,0));
+    return   std::pow(time_step_size,k_phi) *  std::fabs(Hm(iteration, iteration - 1)) * std::fabs(eigenvectors(iteration - 1,0));
 }
 
 template<int dim, typename Number>
-double ArnoldiKrylov<dim,Number>::calculate_residual(std::function<std::complex<double>(std::complex<double>)> func, int iteration, bool rational)
+double ArnoldiKrylov<dim,Number>::calculate_residual(std::function<std::complex<double>(std::complex<double>)> func, int iteration, int k_phi, bool rational)
 {
+    // tau is already included in Hm, remaining factor as in Chebyshev::calculate_residual
+    const double scale = std::pow(time_step_size,k_phi-1);
     eigenvectors_invers.copy_from(eigenvectors);
     eigenvectors_invers.gauss_jordan(); // Replace with stable inversion if needed
     
@@ -267,11 +269,11 @@ double ArnoldiKrylov<dim,Number>::calculate_residual(std::function<std::complex<
             res_rat_vec += Hm_sub_matrix(iteration-1,i)*matrix_funcxe1_krylov(i);
             
         }
-        return norm_value_krylov/std::abs(rat_shift) *  std::abs(Hm(iteration, iteration - 1)) * std::abs(res_rat_vec);
+        return scale * norm_value_krylov/std::abs(rat_shift) *  std::abs(Hm(iteration, iteration - 1)) * std::abs(res_rat_vec);
 
     }
     else
-        return norm_value_krylov *  std::abs(Hm(iteration, iteration - 1)) * std::abs(matrix_funcxe1_krylov(iteration - 1));
+        return scale * norm_value_krylov *  std::abs(Hm(iteration, iteration - 1)) * std::abs(matrix_funcxe1_krylov(iteration - 1));
 }
 
 template<int dim, typename Number>
@@ -294,7 +296,8 @@ template<int dim, typename Number>
 bool ArnoldiKrylov<dim, Number>::run_poly(
     BMatrixVariant MatrixMult,
     std::function<std::complex<double>(std::complex<double>)> func,
-    double tolerance)
+    double tolerance,
+    int k_phi)
 {
     mv_count = 0; 
     if (!initialize_krylov(tolerance))
@@ -322,8 +325,8 @@ bool ArnoldiKrylov<dim, Number>::run_poly(
         int info = calc_eigen.calc_all_eig(Hm_sub_matrix, iteration);
         Assert(info >= 0, ExcInternalError());
 
-        eps = func ? calculate_residual(func, iteration)
-                       : calculate_residual(iteration);
+        eps = func ? calculate_residual(func, iteration, k_phi)
+                       : calculate_residual(iteration, k_phi);
         
 
         if(!use_stopping_criteria){
@@ -352,7 +355,8 @@ bool ArnoldiKrylov<dim, Number>::run_rational(
     BMatrixVariant MatrixMult,
     BMatrixVariant MatrixMult_inv,
     std::function<std::complex<double>(std::complex<double>)> func,
-    double tolerance)
+    double tolerance,
+    int k_phi)
 {
     mv_count = 0; 
 
@@ -415,8 +419,8 @@ bool ArnoldiKrylov<dim, Number>::run_rational(
         Assert(info >= 0, ExcInternalError());
 
         
-        eps = func ? calculate_residual(func, iteration,true)
-                       : calculate_residual(iteration);
+        eps = func ? calculate_residual(func, iteration, k_phi, true)
+                       : calculate_residual(iteration, k_phi);
         
 
         if(!use_stopping_criteria){

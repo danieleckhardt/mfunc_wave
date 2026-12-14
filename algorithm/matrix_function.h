@@ -183,6 +183,9 @@ namespace MavesS{
                 // polynomial degree actually used per tolerance (cheb / leja only)
                 int degree_used = 0;
                 std::vector<int> degree_used_vec;
+                // estimated error (residual) per tolerance (cheb only)
+                double residual = 0.;
+                std::vector<double> residual_vec;
 
                 BMatrixVariant bmatrix_vmult;
                 BMatrixVariant bmatrix_vmult_inv;

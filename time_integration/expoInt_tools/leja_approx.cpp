@@ -466,25 +466,25 @@ double Leja<dim>::calculate_residual(int k_phi)
 
     Vector<std::complex<double>> res_u(res.m());
     Vector<std::complex<double>> res_v(res.m());
-    Vector<std::complex<double>> Ma_u(res.m());
-    Vector<std::complex<double>> Ma_v(res.m());
+    // Vector<std::complex<double>> Ma_u(res.m());
+    // Vector<std::complex<double>> Ma_v(res.m());
 
     for (unsigned long i = 0; i < res.m(); ++i){
         res_u(i) = res(i,0);
         res_v(i) = res(i,1);
-        Ma_u(i)  = Matrix_x_vector(i,0);
-        Ma_v(i)  = Matrix_x_vector(i,1);
+        // Ma_u(i)  = Matrix_x_vector(i,0);
+        // Ma_v(i)  = Matrix_x_vector(i,1);
     }
 
-    double l2_norm_tmp = std::sqrt(scalar_product(Ma_u,Ma_u,A) + scalar_product(Ma_v,Ma_v,M));
-    l2_norm_tmp = std::min(l2_norm_tmp, 1.); // avoid too early stops due to very small norms
+    // double l2_norm_tmp = std::sqrt(scalar_product(Ma_u,Ma_u,A) + scalar_product(Ma_v,Ma_v,M));
+    // l2_norm_tmp = std::min(l2_norm_tmp, 1.); // avoid too early stops due to very small norms
 
     double residual = std::sqrt(scalar_product(res_u,res_u,A) + scalar_product(res_v,res_v,M));
 
     if (k_phi > 0)
         residual /= static_cast<double>(k_phi);
 
-    return residual / l2_norm_tmp;
+    return residual; // / l2_norm_tmp;
 }
 
 template<int dim>

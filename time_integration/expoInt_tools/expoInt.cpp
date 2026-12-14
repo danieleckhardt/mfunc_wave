@@ -228,13 +228,13 @@ void ExpoInt<dim>::set_max_iteration_krylov(int max_iter)
 }
 
 template<int dim>
-bool ExpoInt<dim>::matrix_func_poly_krylov(BMatrixVariant Matrix_mult,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol) // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
+bool ExpoInt<dim>::matrix_func_poly_krylov(BMatrixVariant Matrix_mult,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol, int k_phi) // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
 {
     krylov_vectors_u[0] = u;
     krylov_vectors_v[0] = v;
     
     set_max_iteration_krylov(max_iterations);
-    bool konv = arnoldi_krylov.run_poly(Matrix_mult,func,tol);
+    bool konv = arnoldi_krylov.run_poly(Matrix_mult,func,tol,k_phi);
     norm_value_krylov = arnoldi_krylov.get_norm(); 
     arnoldi_krylov.get_matrix_funcxe1_krylov(matrix_funcxe1_krylov); 
     iterations_needed = arnoldi_krylov.get_iterations();
@@ -256,7 +256,7 @@ bool ExpoInt<dim>::matrix_func_poly_krylov(BMatrixVariant Matrix_mult,std::funct
 }
 
 template<int dim>
-bool ExpoInt<dim>::matrix_func_rat_krylov(BMatrixVariant Matrix_mult,BMatrixVariant Matrix_mult_inv,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol,  const double shift_parameter) // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
+bool ExpoInt<dim>::matrix_func_rat_krylov(BMatrixVariant Matrix_mult,BMatrixVariant Matrix_mult_inv,std::function<std::complex<double>(std::complex<double>)> func, Vector<double> &u, Vector<double> &v, const double tol,  const double shift_parameter, int k_phi) // approximate func([ 0 M^-1 ] [M^-1 A  M^-1 B])[u  v]
 {
     krylov_vectors_u[0] = u;
     krylov_vectors_v[0] = v;
@@ -264,7 +264,7 @@ bool ExpoInt<dim>::matrix_func_rat_krylov(BMatrixVariant Matrix_mult,BMatrixVari
     set_max_iteration_krylov(max_iterations);
     arnoldi_krylov.set_weighted_sp(true);
     arnoldi_krylov.set_rat_shift(shift_parameter);
-    bool konv = arnoldi_krylov.run_rational(Matrix_mult,Matrix_mult_inv,func,tol);
+    bool konv = arnoldi_krylov.run_rational(Matrix_mult,Matrix_mult_inv,func,tol,k_phi);
     norm_value_krylov = arnoldi_krylov.get_norm(); 
     arnoldi_krylov.get_matrix_funcxe1_krylov(matrix_funcxe1_krylov); 
     iterations_needed = arnoldi_krylov.get_iterations();

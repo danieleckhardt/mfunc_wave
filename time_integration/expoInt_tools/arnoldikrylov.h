@@ -46,13 +46,15 @@ public:
     bool run_poly(
         BMatrixVariant MatrixMult,
         std::function<std::complex<double>(std::complex<double>)> func,
-        double tolerance);
+        double tolerance,
+        int k_phi = 1);
 
     bool run_rational(
         BMatrixVariant MatrixMult,
         BMatrixVariant MatrixMult_inv,
         std::function<std::complex<double>(std::complex<double>)> func,
-        double tolerance);
+        double tolerance,
+        int k_phi = 1);
     //
     Number get_residual() const { return eps; }
     int get_iterations() const { return iterations_needed; }
@@ -71,8 +73,8 @@ private:
     double rat_shift = 1.;
     bool initialize_krylov(double tolerance);
     void arnoldi_step(BMatrixVariant MatrixMult, int iteration );
-    double calculate_residual(int iteration);
-    double calculate_residual(std::function<std::complex<double>(std::complex<double>)> func, int iteration, bool rational = false);
+    double calculate_residual(int iteration, int k_phi);
+    double calculate_residual(std::function<std::complex<double>(std::complex<double>)> func, int iteration, int k_phi, bool rational = false);
     Number scalar_product(const Vector<Number>& a, const Vector<Number>& b, const SparseMatrix<double>& Matrix, bool use_matrix = true) ;
     void check_arnoldi_relation(BMatrixVariant MatrixMult, int iteration) const;
     void check_projected_matrix(BMatrixVariant MatrixMult,FullMatrix<Number>& refH, int iteration) ;
